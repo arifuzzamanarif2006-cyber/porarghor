@@ -1,10 +1,274 @@
-<!doctype html>
-<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>পড়ার ঘর</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E📖%3C/text%3E%3C/svg%3E">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css"></head><body>
-<header><div><h1>পড়ার ঘর</h1><div class="tags"><span class="tag">ফোকাস</span><span class="tag">প্রতিদিন</span><span class="tag">দলে</span></div></div>
-<div class="row"><span class="dot"></span><button class="ib" id="th" title="থিম">◐</button><button class="ib" id="set" title="সেটিংস">⚙</button></div></header>
-<main><nav id="nav"></nav><section id="v"></section></main>
-<script src="app.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="bn" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070B0E">
+<title>স্টাডি হোম</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="stage-3d" aria-hidden="true">
+  <span class="orb orb-emerald"></span>
+  <span class="orb orb-violet"></span>
+  <span class="orb orb-rose"></span>
+  <span class="orb orb-cyan"></span>
+</div>
+
+<div class="app">
+  <nav class="nav" aria-label="প্রধান মেনু">
+    <a class="brand" href="#timer">
+      <svg viewBox="0 0 64 64" width="36" height="36" aria-hidden="true"><rect width="64" height="64" rx="16" fill="url(#brandGrad)"/><defs><linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00E59B"/><stop offset=".5" stop-color="#00C2FF"/><stop offset="1" stop-color="#9B5CFF"/></linearGradient></defs><path d="M12 31 32 14l20 17v19a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2z" fill="#080D12"/><circle cx="32" cy="38" r="9" fill="#00E59B"/><path d="M32 33v5l3 2" stroke="#080D12" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
+      <span>স্টাডি হোম</span>
+    </a>
+    <button data-act="nav" data-v="timer" class="nv on"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span>টাইমার</span></button>
+    <button data-act="nav" data-v="room" class="nv"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.7 0 4.5 1.8 4.5 4.5"/></svg><span>রুম</span></button>
+    <button data-act="nav" data-v="lb" class="nv"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg><span>র‍্যাংক</span></button>
+    <button data-act="nav" data-v="plan" class="nv"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span>প্ল্যান</span></button>
+    <button data-act="nav" data-v="goals" class="nv"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>টার্গেট</span></button>
+    <button data-act="nav" data-v="stats" class="nv"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>হিসাব</span></button>
+    <button data-act="nav" data-v="settings" class="nv"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>সেটিংস</span></button>
+  </nav>
+
+  <main>
+    <!-- টাইমার -->
+    <section class="view" id="view-timer">
+      <header class="vh">
+        <div>
+          <h1 id="greet">শুভ সকাল</h1>
+          <p id="motto" class="sub">ডার্ক ফোকাসে আজকের সেরা সেশনটা গড়ে তোলো।</p>
+        </div>
+        <button class="btn pulse-btn sm" id="btnCheckIn">রুম দেখো</button>
+      </header>
+
+      <!-- অটো-রোটেটিং ৩ডি মোটিভেশন ব্যানার -->
+      <div class="moti-3d" id="motiBanner" role="region" aria-label="পড়ার অনুপ্রেরণা">
+        <div class="moti-top">
+          <span class="moti-badge">ফোকাস স্পেকট্রাম</span>
+          <span class="moti-dots" id="motiDots" aria-hidden="true"></span>
+        </div>
+        <p class="moti-quote" id="motiQuote">ছোট ছোট সেশনই বড় ফল আনে — এখনই এক সেশন শুরু করো।</p>
+        <p class="moti-meta" id="motiPulse">তোমার ধারাবাহিকতা তোমার সবচেয়ে বড় শক্তি।</p>
+      </div>
+
+      <div id="cheerInbox" class="cheer-inbox" hidden></div>
+
+      <div class="timer-grid">
+        <div class="dial-card tilt-3d" id="dialCard">
+          <div class="seg" id="modeSeg" role="group" aria-label="টাইমারের ধরন">
+            <button data-mode="pomo" class="on">ফোকাস</button>
+            <button data-mode="short">ছোট বিরতি</button>
+            <button data-mode="sw">স্টপওয়াচ</button>
+          </div>
+          <div class="cd-row" id="cdRow">
+            <button class="pill on" data-min="25">২৫ মি.</button>
+            <button class="pill" data-min="45">৪৫ মি.</button>
+            <button class="pill" data-min="60">৬০ মি.</button>
+          </div>
+          <div class="chips" id="chips"></div>
+          <div class="dial">
+            <svg viewBox="0 0 260 260" aria-hidden="true">
+              <defs>
+                <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#00E59B"/>
+                  <stop offset=".35" stop-color="#00C2FF"/>
+                  <stop offset=".7" stop-color="#9B5CFF"/>
+                  <stop offset="1" stop-color="#FF4D94"/>
+                </linearGradient>
+              </defs>
+              <circle class="ring-bg" cx="130" cy="130" r="114"/>
+              <circle class="ring-fg" id="ring" cx="130" cy="130" r="114" transform="rotate(-90 130 130)"/>
+            </svg>
+            <div class="dial-in">
+              <div class="clock" id="clock" role="timer" aria-live="off">25:00</div>
+              <div class="clock-sub" id="clockSub">ফোকাস করার জন্য প্রস্তুত</div>
+            </div>
+          </div>
+          <input class="note" id="note" type="text" maxlength="80" placeholder="এই সেশনে কী পড়ছো? (ঐচ্ছিক)">
+          <div class="btn-row">
+            <button class="btn ghost" data-act="resetT" id="btnReset">রিসেট</button>
+            <button class="btn go" data-act="go" id="btnGo">শুরু করো</button>
+            <button class="btn soft" data-act="saveSess" id="btnSave">সংরক্ষণ</button>
+          </div>
+          <p class="hint">কিবোর্ডে <kbd>Space</kbd> চাপলে শুরু/বিরতি হবে</p>
+        </div>
+
+        <aside class="side">
+          <div class="today-box tilt-3d">
+            <div class="tb-label">আজ পড়েছো</div>
+            <div class="tb-num" id="todayTotal">০ মিনিট</div>
+            <div class="bar-track"><div class="bar-fill" id="todayBar"></div></div>
+            <div class="tb-sub" id="todaySub">দৈনিক লক্ষ্য: ৪ ঘণ্টা</div>
+          </div>
+          <div class="list-box tilt-3d" style="--pa:#00E59B">
+            <h2>আজকের সেশন</h2>
+            <ul class="rows" id="todayList"></ul>
+          </div>
+          <div class="list-box tilt-3d" style="--pa:#FF4D94">
+            <h2>আজকের কাজ</h2>
+            <ul class="rows" id="todayTasks"></ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- রুম -->
+    <section class="view" id="view-room" hidden>
+      <header class="vh">
+        <div>
+          <h1>রুম</h1>
+          <p class="sub" id="roomSub">বন্ধুরা কে পড়ছে দেখো, খোঁজ নাও আর উৎসাহ পাঠাও</p>
+        </div>
+        <div class="btn-wrap" style="margin:0">
+          <button class="btn soft sm" data-act="roomNew">+ প্রাইভেট রুম</button>
+          <button class="btn go sm" data-act="roomChange">কোড দিয়ে ঢোকো</button>
+        </div>
+      </header>
+      <div id="netBanner"></div>
+      <div id="roomBody"></div>
+    </section>
+
+    <!-- লিডারবোর্ড -->
+    <section class="view" id="view-lb" hidden>
+      <header class="vh">
+        <div>
+          <h1>লিডারবোর্ড</h1>
+          <p class="sub" id="lbSub">সবার পড়ার ধারাবাহিকতা এক নজরে</p>
+        </div>
+      </header>
+      <div class="filters">
+        <div class="seg" id="lbPeriod">
+          <button data-p="today" class="on">আজ</button>
+          <button data-p="week">এই সপ্তাহ</button>
+        </div>
+      </div>
+      <div id="lbBody"></div>
+    </section>
+
+    <!-- প্ল্যান -->
+    <section class="view" id="view-plan" hidden>
+      <header class="vh">
+        <div>
+          <h1>প্ল্যান</h1>
+          <p class="sub" id="planSub">কাজগুলো গুছিয়ে রাখো ও অগ্রগতি দেখো</p>
+        </div>
+        <button class="btn go sm" data-act="addTask">+ নতুন কাজ</button>
+      </header>
+
+      <div class="plan-summary">
+        <div class="ps-card tilt-3d" style="--ac:#00E59B"><span>মোট কাজ</span><b id="planTotal">০</b></div>
+        <div class="ps-card tilt-3d" style="--ac:#FFC83D"><span>বাকি আছে</span><b id="planPending">০</b></div>
+        <div class="ps-card tilt-3d" style="--ac:#00C2FF"><span>সম্পন্ন</span><b id="planDone">০</b></div>
+      </div>
+
+      <div class="plan-toolbar">
+        <div class="seg" id="planFilter">
+          <button data-f="all" class="on">সব</button>
+          <button data-f="pending">বাকি</button>
+          <button data-f="done">সম্পন্ন</button>
+        </div>
+        <select class="plan-select" id="planSubjFilter" aria-label="বিষয় অনুযায়ী ফিল্টার">
+          <option value="all">সব বিষয়</option>
+        </select>
+      </div>
+
+      <div id="taskList"></div>
+    </section>
+
+    <!-- টার্গেট -->
+    <section class="view" id="view-goals" hidden>
+      <header class="vh">
+        <div>
+          <h1>টার্গেট</h1>
+          <p class="sub">পড়ার সময় আর নিজের লক্ষ্য ঠিক করো</p>
+        </div>
+      </header>
+      <div class="two">
+        <div class="panel tilt-3d" style="--pa:#00E59B">
+          <h2>পড়ার সময়ের টার্গেট</h2>
+          <label class="fld">প্রতিদিন (ঘণ্টা)<input type="number" min="0.5" max="24" step="0.5" id="inDaily" value="4"></label>
+          <div class="prog"><div class="prog-top"><span>আজকের অগ্রগতি</span><b id="gDayTxt"></b></div><div class="bar-track"><div class="bar-fill" id="gDayBar"></div></div></div>
+          <label class="fld">প্রতি সপ্তাহে (ঘণ্টা)<input type="number" min="1" max="168" step="1" id="inWeekly" value="28"></label>
+          <div class="prog"><div class="prog-top"><span>এই সপ্তাহের অগ্রগতি</span><b id="gWeekTxt"></b></div><div class="bar-track"><div class="bar-fill amber" id="gWeekBar"></div></div></div>
+        </div>
+        <div class="panel tilt-3d" style="--pa:#9B5CFF">
+          <div class="panel-h"><h2>আমার লক্ষ্য</h2><button class="btn soft sm" data-act="addGoal">+ লক্ষ্য</button></div>
+          <ul class="goals" id="goalList"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- হিসাব -->
+    <section class="view" id="view-stats" hidden>
+      <header class="vh">
+        <div>
+          <h1>হিসাব</h1>
+          <p class="sub">তোমার পড়ার হিসাব এক নজরে</p>
+        </div>
+      </header>
+      <div class="kpis" id="kpis"></div>
+      <div class="two">
+        <div class="panel tilt-3d" style="--pa:#00E59B"><h2>গত ৭ দিন</h2><div id="weekChart"></div></div>
+        <div class="panel tilt-3d" style="--pa:#00C2FF"><h2>বিষয় অনুযায়ী</h2><div id="subjBreak"></div></div>
+      </div>
+      <div class="two">
+        <div class="panel tilt-3d" style="--pa:#7CE848"><h2>গত ৩০ দিন</h2><div class="heat" id="heat"></div><p class="hint left">গাঢ় নিয়ন রং মানে বেশি পড়া</p></div>
+        <div class="panel tilt-3d" style="--pa:#FF4D94"><h2>সাম্প্রতিক সেশন</h2><ul class="rows" id="histList"></ul></div>
+      </div>
+    </section>
+
+    <!-- সেটিংস -->
+    <section class="view" id="view-settings" hidden>
+      <header class="vh">
+        <div>
+          <h1>সেটিংস</h1>
+          <p class="sub">সব তথ্য তোমার ব্রাউজারেই জমা থাকে</p>
+        </div>
+      </header>
+      <div class="two">
+        <div class="panel tilt-3d" style="--pa:#00E59B">
+          <h2>চেহারা ও শব্দ</h2>
+          <div class="set-row">
+            <span>থিম</span>
+            <div class="seg" id="themeSeg">
+              <button data-theme="dark" class="on">ব্ল্যাক</button>
+              <button data-theme="light">লাইট</button>
+            </div>
+          </div>
+          <div class="set-row">
+            <span>টাইমার শেষে শব্দ</span>
+            <div class="seg" id="soundSeg">
+              <button data-sound="1" class="on">চালু</button>
+              <button data-sound="0">বন্ধ</button>
+            </div>
+          </div>
+          <h2 class="mt">তথ্য</h2>
+          <div class="btn-wrap">
+            <button class="btn soft sm" data-act="export">ব্যাকআপ নামাও</button>
+            <button class="btn danger sm" data-act="resetAll">সব মুছে ফেলো</button>
+          </div>
+        </div>
+        <div class="panel tilt-3d" style="--pa:#9B5CFF">
+          <div class="panel-h"><h2>বিষয়সমূহ</h2><button class="btn soft sm" data-act="addSubject">+ বিষয়</button></div>
+          <ul class="rows" id="subjList"></ul>
+        </div>
+      </div>
+      <div class="panel tilt-3d" style="--pa:#00C2FF">
+        <h2>প্রোফাইল</h2>
+        <div class="set-row"><span id="profTxt">প্রোফাইল তৈরি হয়নি</span><button class="btn soft sm" data-act="profile">প্রোফাইল বদলাও</button></div>
+        <p class="hint left">রুম ও লিডারবোর্ডের অনলাইন সংযোগ <code>config.js</code> ফাইল থেকে স্বয়ংক্রিয়ভাবে যুক্ত হয়।</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="dlg"><form id="dlgForm" method="dialog"></form></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,68 +1,811 @@
+'use strict';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const BN = '০১২৩৪৫৬৭৮৯';
+const bn = n => String(n).replace(/\d/g, d => BN[d]);
+const pad = n => String(n).padStart(2, '0');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY = 'studyhome.black7.v1';
 
-const $=s=>document.querySelector(s),B='০১২৩৪৫৬৭৮৯',bn=n=>String(n).replace(/\d/g,d=>B[d]);
-const key=d=>d.toISOString().slice(0,10),today=()=>key(new Date());
-let S=JSON.parse(localStorage.getItem('pg')||'null')||{days:{},sess:[],goal:180,name:'তুমি',theme:'dark'};
-const save=()=>localStorage.setItem('pg',JSON.stringify(S));
-document.documentElement.dataset.t=S.theme;
-let tab='timer',st='idle',sess=0,brk=300,lp='all';
-const tabs=[['timer','📖','পড়া'],['live','🌍','এখন'],['room','🪑','দল'],['board','🏅','র‍্যাংক'],['me','🌱','আমার পড়া']];
-const fmt=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h?bn(h)+' ঘণ্টা ':'')+bn(m)+' মিনিট'};
-const clk=s=>{s=Math.max(0,s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60,p=n=>bn(String(n).padStart(2,'0'));return (h?p(h)+':':'')+p(m)+':'+p(c)};
-const day=d=>S.days[d]||0,sumDays=n=>{let t=0;for(let i=0;i<n;i++){const d=new Date();d.setDate(d.getDate()-i);t+=day(key(d))}return t};
-const month=()=>Object.entries(S.days).filter(([k])=>k.slice(0,7)==today().slice(0,7)).reduce((a,[,v])=>a+v,0);
-const total=()=>Object.values(S.days).reduce((a,b)=>a+b,0);
-const streak=()=>{let n=0,d=new Date();if(day(key(d))<60)d.setDate(d.getDate()-1);while(day(key(d))>=60){n++;d.setDate(d.getDate()-1)}return n};
-const col=n=>['#14b8a6','#fb7185','#f59e0b','#22c55e','#06b6d4','#ef4444','#6366f1'][[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%7];
-const av=(n,ex='')=>`<div class="av" style="background:${col(n)};${ex}">${[...n][0].toUpperCase()}</div>`;
-const owl=`<svg class="mascot" viewBox="0 0 120 120"><ellipse cx="60" cy="68" rx="40" ry="38" fill="#5eead4"/><path d="M42 34l6-14 6 12 6-16 6 16 6-12 6 14z" fill="#0d9488"/><ellipse cx="60" cy="82" rx="26" ry="20" fill="#ecfeff"/><circle cx="34" cy="74" r="7" fill="#f9a8b8" opacity=".8"/><circle cx="86" cy="74" r="7" fill="#f9a8b8" opacity=".8"/><path d="M44 62q6-8 12 0M64 62q6-8 12 0" stroke="#0f3d3a" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M55 72l5 6 5-6z" fill="#0d9488"/><path d="M20 70q-6 14 4 24M100 70q6 14-4 24" stroke="#134e4a" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M88 92h22v10a11 11 0 01-22 0z" fill="#fb7185"/><g fill="none" stroke="#0f3d3a" stroke-width="2.5"><circle cx="48" cy="62" r="9"/><circle cx="72" cy="62" r="9"/><path d="M57 62h6"/></g></svg>`;
-const msgs=['একটু হাঁটো, দূরে তাকাও — স্ক্রিন থেকে চোখকে ছুটি দাও 🌿','এক গ্লাস পানি খেয়ে নাও 💧','কাঁধ আর ঘাড় একটু ঘুরিয়ে নাও','গভীর শ্বাস নাও, আবার ফিরে এসো ✨'];
-function head(){const t=day(today()),p=Math.min(100,Math.round(t/(S.goal*60)*100)),left=Math.max(0,S.goal*60-t),c=2*Math.PI*20;
-return `<div class="card row"><svg class="mini" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="none" stroke="#223052" stroke-width="5"/><circle id="mr" cx="24" cy="24" r="20" fill="none" stroke="#14b8a6" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p/100)}" transform="rotate(-90 24 24)"/><text id="mp" x="24" y="28" text-anchor="middle">${bn(p)}%</text></svg><div><b class="big" id="ht">আজ ${fmt(t)}</b><div class="mu" id="hl">লক্ষ্য ${fmt(S.goal*60)} · আর ${fmt(left)}</div></div><span class="fire sp">🔥 ${bn(streak())}</span></div>`}
-function timer(){const t=day(today()),p=Math.min(1,t/(S.goal*60)),C=2*Math.PI*128;
-const b=st==='idle'?`<button class="btn main" data-a="go">📖 পড়া শুরু</button><button class="btn" data-a="end">শেষ করো</button>`:st==='study'?`<button class="btn main" data-a="brk">☕ বিরতি নাও</button><button class="btn" data-a="end">শেষ করো</button>`:`<button class="btn main" data-a="go">📖 আবার পড়া শুরু</button><button class="btn" data-a="end">শেষ করো</button>`;
-return head()+`<div class="banner" data-g="room">🏃 পড়ার রুম · ${clk(5400)} বাকি <span class="sp">›</span></div>
-<div class="ringbox"><svg class="ring" viewBox="0 0 270 270"><circle cx="135" cy="135" r="128" fill="none" stroke="#1a2745" stroke-width="12" stroke-dasharray="2 10"/><circle id="rg" cx="135" cy="135" r="128" fill="none" stroke="url(#g)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}"/><defs><linearGradient id="g"><stop stop-color="#f59e0b"/><stop offset="1" stop-color="#fb7185"/></linearGradient></defs></svg>${owl}</div>
-<div class="bubble" id="bb">${msgs[0]}</div><div class="time" id="tm"></div><div class="sub" id="sb"></div>
-<div class="btns">${b}</div>${st==='break'?`<button class="btn sm" data-a="plus">+৫ মিনিট</button>`:''}<p class="tip">টিপস: <kbd>Space</kbd> চাপলেও শুরু / থামানো যায়</p>`}
-function paintT(){const tm=$('#tm');if(!tm)return;
-if(st==='break'){tm.textContent=clk(brk);$('#sb').textContent='বাকি · ব্রেকে আছো'}else{tm.textContent=clk(sess);$('#sb').textContent=st==='study'?'পড়ছো · মনোযোগ ধরে রাখো':'শুরু করতে বাটন চাপো'}
-const t=day(today()),g=S.goal*60,p=Math.min(1,t/g),C=2*Math.PI*128;$('#rg').style.strokeDashoffset=C*(1-p);
-$('#ht').textContent='আজ '+fmt(t);$('#hl').textContent='লক্ষ্য '+fmt(g)+' · আর '+fmt(Math.max(0,g-t));$('#mp').textContent=bn(Math.round(p*100))+'%';$('#mr').style.strokeDashoffset=2*Math.PI*20*(1-p)}
-const demo=[['Mahathir',870,'p'],['Tanha',830,'p'],['Rakib',827,'p'],['Abir',788,'b'],['Toma',719,'p'],['Nihal',658,'p'],['Saimah',489,'o'],['Razia',402,'b'],['Sakib',350,'p'],['Anika',277,'p']];
-const stText={p:'📖 পড়ছে',b:'☕ ব্রেকে',o:'📚 অন্য টপিক'};
-function live(){const meS=st==='study'?'p':st==='break'?'b':null;
-return `<div class="card"><b class="big"><span class="live"></span>এখন যারা পড়ছে</b><p class="mu">কে কী করছে এক নজরে</p></div>`+
-[...(meS?[[S.name,Math.floor(sess/60),meS]]:[]),...demo.slice(3)].map(([n,m,s])=>`<div class="li">${av(n,'border-color:'+(s==='p'?'#22c55e':'#f59e0b'))}<div><b>${n}</b><div class="mu">${stText[s]} · ${bn(m)} মি</div></div></div>`).join('')+`<p class="note">নমুনা ডেটা — আসল লাইভ ব্যবহারকারী দেখাতে ব্যাকএন্ড লাগবে।</p>`}
-function room(){const ms=[['SAIMOOM',28,'p'],['Nihal',58,'p'],[S.name,Math.floor(sess/60),st==='break'?'b':'p'],['Saimah',89,'o'],['Razia',12,'b'],['Fardin',40,'p']];
-const pos=[[50,6],[84,20],[93,50],[84,80],[50,95],[16,80],[7,50],[16,20]];
-return `<div class="row" style="margin-top:16px"><div><b class="big">🏃 পড়ার রুম</b><div class="mu">৬ ঘণ্টা · ${bn(ms.length)}/৬০ জন</div></div><button class="chip sp" id="cp">🔗 লিংক</button><span class="chip">ZGCAVE</span></div>
-<div class="stage"><div class="orb"><b>${clk(5400-(Math.floor(Date.now()/1000)%5400))}</b><span style="color:#fff;opacity:.8">বাকি</span><span style="color:#fff;font-size:.8rem;margin-top:6px">📖 ${bn(ms.filter(m=>m[2]==='p').length)}/${bn(ms.length)} জন পড়ছে</span></div>
-${pos.map((p,i)=>`<div class="seat" style="left:${p[0]}%;top:${p[1]}%">${ms[i]?av(ms[i][0],'border-color:'+(ms[i][2]==='p'?'#22c55e':'#f59e0b'))+`<b>${ms[i][0]}</b><br><span class="mu">${stText[ms[i][2]]} ${bn(ms[i][1])}মি</span>`:`<div class="av empty">+</div><span class="mu">খালি</span>`}</div>`).join('')}</div><p class="note">নমুনা রুম — বন্ধুদের সাথে আসল রুমের জন্য ব্যাকএন্ড লাগবে।</p>`}
-function board(){const k={d:1,w:5,m:20,a:60},v={d:day(today())/60,w:sumDays(7)/60,m:month()/60,a:total()/60};
-const sc=lp==='a'?'a':lp,rows=[...demo.map(([n,m])=>[n,m*k[sc]]),[S.name,v[sc]]].sort((a,b)=>b[1]-a[1]);
-const f=m=>fmt(Math.round(m*60)),pd=(r,c,h)=>r?`<div>${av(r[0])}<p>${r[0]}</p><span class="mu">${f(r[1])}</span><div class="step ${c}" style="${''}">${['','🥇','🥈','🥉'][h]}</div></div>`:'<div></div>';
-return `<div class="seg">${[['d','আজ'],['w','এই সপ্তাহ'],['m','এই মাস'],['a','সব সময়']].map(([x,t])=>`<button data-l="${x}" class="${lp===x?'on':''}">${t}</button>`).join('')}</div>
-<p class="mu" style="margin-top:10px">🛡️ শুধু যাচাই হওয়া পড়ার সময় গোনা হয়। দিন শুরু ভোর ৪টায়।</p>
-<div class="pod">${pd(rows[1],'s2',2)}${pd(rows[0],'s1',1)}${pd(rows[2],'s3',3)}</div>
-${rows.slice(3).map((r,i)=>`<div class="li ${r[0]===S.name?'me':''}"><span class="mu">${bn(i+4)}</span>${av(r[0])}<b>${r[0]}</b><b class="sp">${f(r[1])}</b></div>`).join('')}<p class="note">নমুনা র‍্যাংকিং — শুধু "তুমি" লাইনটি তোমার আসল সময়।</p>`}
-function me(){const days=[];for(let i=139;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(day(key(d)))}
-const lv=s=>{const m=s/60;return m<1?'':m<30?'l1':m<60?'l2':m<120?'l3':'l4'};
-const act=Object.values(S.days).filter(x=>x>=60).length,lg=Math.max(0,...S.sess.map(x=>x.s));
-const c=(i,t,v,s)=>`<div class="card"><div class="mu">${i} ${t}</div><div class="stat">${v}</div><div class="mu">${s}</div></div>`;
-return `<div class="card" style="margin-top:12px"><div class="mu">☀ আজ পড়া</div><div class="hero">${fmt(day(today()))}</div><div class="mu">লক্ষ্যের ${bn(Math.min(100,Math.round(day(today())/(S.goal*60)*100)))}%</div></div>
-<div class="grid2" style="margin-top:12px">${c('📅','এই সপ্তাহ',fmt(sumDays(7)),'গত ৭ দিন')}${c('🗓','এই মাস',fmt(month()),'চলতি মাস')}${c('🔥','টানা দিন',bn(streak())+' দিন','প্রতিদিন কমপক্ষে ১ মিনিট')}${c('📈','গড় (পড়ার দিনে)',fmt(act?Math.round(total()/act):0),bn(act)+' দিন পড়েছো')}${c('⏱','সবচেয়ে লম্বা সেশন',bn(Math.floor(lg/60))+' মিনিট',bn(S.sess.length)+'টি সেশন')}${c('∞','সব মিলিয়ে',bn(Math.floor(total()/3600))+' ঘণ্টা',bn(S.sess.length)+'টি সেশন')}</div>
-<div class="card"><div class="row"><b>গত ২০ সপ্তাহ</b><span class="mu sp">কম ▫ ▪ বেশি</span></div><div class="heat">${days.map(s=>`<i class="${lv(s)}"></i>`).join('')}</div></div><p class="note">সব তথ্য শুধু এই ব্রাউজারেই সেভ থাকে।</p>`}
-function render(){$('#nav').innerHTML=tabs.map(([k,i,t])=>`<button data-t="${k}" class="${tab===k?'on':''}">${i} ${t}${k==='live'?'<span class="badge">৯৯+</span>':''}</button>`).join('');
-$('#v').innerHTML={timer,live,room,board,me}[tab]();paintT()}
-document.addEventListener('click',e=>{const t=e.target.closest('button,.banner');if(!t)return;
-if(t.dataset.t){tab=t.dataset.t;render()}else if(t.dataset.g){tab=t.dataset.g;render()}else if(t.dataset.l){lp=t.dataset.l;render()}
-else if(t.dataset.a){const a=t.dataset.a;if(a==='go'){st='study'}else if(a==='brk'){st='break';brk=300;$('#bb')&&0}else if(a==='plus')brk+=300;else if(a==='end'){if(sess>=60){S.sess.push({d:today(),s:sess});save()}st='idle';sess=0}render()}
-else if(t.id==='th'){S.theme=S.theme==='dark'?'light':'dark';document.documentElement.dataset.t=S.theme;save()}
-else if(t.id==='set'){const g=prompt('দৈনিক লক্ষ্য (মিনিটে):',S.goal);if(g&&+g>0)S.goal=+g;const n=prompt('তোমার নাম:',S.name);if(n)S.name=n.trim()||S.name;save();render()}
-else if(t.id==='cp'){navigator.clipboard&&navigator.clipboard.writeText(location.href);t.textContent='✔ কপি হয়েছে'}});
-document.addEventListener('keydown',e=>{if(e.code==='Space'&&tab==='timer'&&!/INPUT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();st=st==='study'?'break':'study';if(st==='break')brk=300;render()}});
-let last=Date.now(),n=0;setInterval(()=>{const now=Date.now(),d=Math.round((now-last)/1000);last=now;if(d<1)return;
-if(st==='study'){sess+=d;S.days[today()]=day(today())+d;if(++n%10===0)save()}
-else if(st==='break'){brk-=d;if(brk<=0){st='study';brk=300;if(tab==='timer')render()}}
-if(tab==='timer'){paintT();if(n%30===0){const b=$('#bb');if(b)b.textContent=msgs[Math.floor(Math.random()*msgs.length)]}}},1000);
-addEventListener('beforeunload',save);render();
+const QUOTES = [
+  ['ছোট ছোট সেশনই বড় ফল আনে — এখনই এক সেশন শুরু করো।', 'আজকের ২৫ মিনিট আগামী দিনের আত্মবিশ্বাস।'],
+  ['"নিশ্চয়ই কষ্টের সাথেই স্বস্তি রয়েছে।"', '— সূরা আশ-শারহ (৯৪:৬)'],
+  ['একটি অধ্যায় শেষ করো, দেখবে মন নিজেই হালকা হয়ে যাবে।', 'নিয়মিততা প্রতিভার চেয়েও শক্তিশালী।'],
+  ['"আর যে ব্যক্তি আল্লাহর ওপর ভরসা করে, তিনিই তার জন্য যথেষ্ট।"', '— সূরা আত-তালাক (৬৫:৩)'],
+  ['ফোন দূরে রাখো, টাইমার চালু করো — তুমি পারবে।', 'প্রতিটি সেশন তোমার লক্ষ্যের এক ধাপ কাছে।'],
+  ['"হে আমার রব, আমার জ্ঞান বৃদ্ধি করে দিন।"', '— সূরা ত্বহা (২০:১১৪)'],
+  ['কঠিন টপিকটা আজই ছুঁয়ে দেখো, কাল আর ভয় লাগবে না।', 'শুরু করাটাই আসল জয়।'],
+  ['"নিশ্চয়ই আল্লাহ ধৈর্যশীলদের সাথে আছেন।"', '— সূরা আল-বাকারা (২:১৫৩)'],
+  ['যারা আজ পরিশ্রম করে, কাল তারাই আত্মবিশ্বাসের সাথে হাসে।', 'তোমার স্বপ্ন তোমার ফোকাসের অপেক্ষায়।'],
+  ['"মানুষ তাই পায়, যার জন্য সে চেষ্টা করে।"', '— সূরা আন-নাজম (৫৩:৩৯)'],
+  ['বিরতি নাও, কিন্তু হাল ছেড়ো না।', 'ধারাবাহিকতাই সফলতার আসল চাবিকাঠি।'],
+  ['"আল্লাহ কোনো আত্মাকে তার সাধ্যের অতিরিক্ত বোঝা চাপিয়ে দেন না।"', '— সূরা আল-বাকারা (২:২৮৬)'],
+  ['মনোযোগ দিয়ে পড়া ১ ঘণ্টা, বিক্ষিপ্ত ৫ ঘণ্টার চেয়েও মূল্যবান।', 'গুণগত মানই আসল শক্তি।'],
+  ['"আর তোমরা হতাশ হয়ো না, দুঃখিতও হয়ো না; তোমরাই বিজয়ী হবে যদি তোমরা মুমিন হও।"', '— সূরা আলে ইমরান (৩:১৩৯)'],
+  ['আজকে যেটুকু শিখলে, কাল তা-ই তোমাকে অন্যদের চেয়ে এগিয়ে রাখবে।', 'নিজের সাথে প্রতিদিন প্রতিযোগিতা করো।'],
+  ['"অতএব, তোমরা আমাকে স্মরণ করো, আমিও তোমাদের স্মরণ করব।"', '— সূরা আল-বাকারা (২:১৫২)'],
+  ['ভুল থেকে শেখাটাই প্রকৃত উন্নতির লক্ষণ।', 'প্রতিটি ভুল তোমাকে আরও দক্ষ করে তোলে।'],
+  ['"নিশ্চয়ই সৎকর্মশীলদের প্রতিদান আল্লাহ নষ্ট করেন না।"', '— সূরা হুদ (১১:১১৫)'],
+  ['যে কাজটা আজ ফেলে রাখবে, কাল সেটা আরও বড় বোঝা হয়ে দাঁড়াবে।', 'এখনই শুরু করো, পরে নিজেকে ধন্যবাদ দেবে।'],
+  ['"সুতরাং যখন তুমি অবসর পাবে, তখন পরিশ্রম করো।"', '— সূরা আশ-শারহ (৯৪:৭)']
+];
+
+const QUICK_CHEERS = [
+  'শাবাশ! চালিয়ে যাও 🔥',
+  'দারুণ ফোকাস! আজকে কোপিয়ে দাও 💪',
+  'একটু পানি খেয়ে নাও, তারপর আবার পড়ো 💧',
+  'তুমি পারবে, আমিও পড়ছি! 📚',
+  'বিরতির পর আবার শুরু করো ✨'
+];
+
+const DEMO_FRIENDS = [
+  { id: 'f1', name: 'রাফি', avatar: '👨‍💻', color: '#00E59B', status: 'study', subject: 'পদার্থবিজ্ঞান', todayMin: 135, lastSeen: 'এইমাত্র সক্রিয়' },
+  { id: 'f2', name: 'তানিয়া', avatar: '👩‍🎓', color: '#FF4D94', status: 'study', subject: 'গণিত', todayMin: 110, lastSeen: '২ মিনিট আগে সক্রিয়' },
+  { id: 'f3', name: 'নাহিদ', avatar: '🧑‍🔬', color: '#FFC83D', status: 'away', subject: 'রসায়ন', todayMin: 65, lastSeen: '১৫ মিনিট আগে' },
+  { id: 'f4', name: 'সাদিয়া', avatar: '👩‍🏫', color: '#00C2FF', status: 'study', subject: 'ইংরেজি', todayMin: 95, lastSeen: 'এইমাত্র সক্রিয়' }
+];
+
+function isPrivateRoom(code) {
+  return !['PUBLIC', 'MAIN', 'STUDY-HOME', 'PHYSICS-18'].includes(String(code || '').trim().toUpperCase());
+}
+
+// সময় অনুযায়ী শুভেচ্ছা বার্তা
+function updateGreeting() {
+  const h = new Date().getHours();
+  let g = 'শুভ রাত';
+  if (h >= 5 && h < 12) g = 'শুভ সকাল';
+  else if (h >= 12 && h < 15) g = 'শুভ দুপুর';
+  else if (h >= 15 && h < 18) g = 'শুভ বিকাল';
+  else if (h >= 18 && h < 20) g = 'শুভ সন্ধ্যা';
+  else g = 'শুভ রাত';
+  const el = $('#greet');
+  if (el) el.textContent = g;
+}
+
+const defaultData = () => ({
+  theme: 'dark',
+  sound: true,
+  dailyTarget: 4,
+  weeklyTarget: 28,
+  roomCode: 'MAIN',
+  profile: { name: 'তুমি', avatar: '🧑‍🎓', color: '#00E59B' },
+  subjects: [
+    { id: 's1', name: 'Physics', color: '#00E59B' },
+    { id: 's2', name: 'Mathematics', color: '#00C2FF' },
+    { id: 's3', name: 'Chemistry', color: '#9B5CFF' },
+    { id: 's4', name: 'English', color: '#FF4D94' }
+  ],
+  sessions: [],
+  tasks: [
+    { id: 't1', title: 'অধ্যায় ৩-এর নোট রিভিশন', subjectId: 's1', done: false },
+    { id: 't2', title: '১০টি ম্যাথ অনুশীলন', subjectId: 's2', done: false },
+    { id: 't3', title: 'ভোকাবুলারি তালিকা তৈরি', subjectId: 's4', done: true }
+  ],
+  goals: [
+    { id: 'g1', title: 'সপ্তাহে ২৮ ঘণ্টা ফোকাস স্টাডি', cur: 0, max: 28 }
+  ],
+  friends: DEMO_FRIENDS,
+  privateMembers: {},
+  messages: []
+});
+
+let S = load();
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return { ...defaultData(), ...parsed, privateMembers: parsed.privateMembers || {} };
+    }
+  } catch {}
+  return defaultData();
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+
+const FIREBASE_URL = (window.STUDY_HOME_CONFIG && window.STUDY_HOME_CONFIG.firebaseUrl || '').replace(/\/$/, '');
+async function syncFirebase(path, payload) {
+  if (!FIREBASE_URL) return;
+  try {
+    await fetch(`${FIREBASE_URL}/${path}.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  } catch {}
+}
+
+async function fetchRoomMembers(code) {
+  if (!FIREBASE_URL) return null;
+  try {
+    const r = await fetch(`${FIREBASE_URL}/rooms/${encodeURIComponent(code)}/members.json`);
+    if (!r.ok) return null;
+    const data = await r.json();
+    if (!data || typeof data !== 'object') return [];
+    return Object.entries(data).map(([name, info], idx) => ({
+      id: 'fb_' + idx,
+      name,
+      avatar: info.avatar || '🧑‍🎓',
+      color: info.color || '#00E59B',
+      status: info.status || 'study',
+      subject: info.subject || 'পড়াশোনা',
+      todayMin: Number(info.todayMin) || 0,
+      lastSeen: 'রুম কোডে যুক্ত'
+    }));
+  } catch {
+    return null;
+  }
+}
+
+// বর্তমান রুমের সদস্য তালিকা: সাধারণ রুমে ডেমো নাম থাকবে, প্রাইভেট রুমে থাকবে না
+function getActiveRoomMembers() {
+  const priv = isPrivateRoom(S.roomCode);
+  if (!priv) {
+    return S.friends && S.friends.length ? S.friends : DEMO_FRIENDS;
+  }
+  const saved = (S.privateMembers && S.privateMembers[S.roomCode]) || [];
+  return saved;
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+function beep() {
+  if (!S.sound) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.value = 660;
+    g.gain.setValueAtTime(0.15, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+    o.start(); o.stop(ctx.currentTime + 0.5);
+  } catch {}
+}
+
+function applyTheme() {
+  document.documentElement.dataset.theme = S.theme || 'dark';
+  $$('#themeSeg button').forEach(b => b.classList.toggle('on', b.dataset.theme === (S.theme || 'dark')));
+  $$('#soundSeg button').forEach(b => b.classList.toggle('on', String(S.sound ? 1 : 0) === b.dataset.sound));
+}
+
+function showView(v) {
+  $$('.view').forEach(s => s.hidden = s.id !== 'view-' + v);
+  $$('.nv').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  if (v === 'room') renderRoom();
+  if (v === 'lb') renderLB();
+  if (v === 'plan') renderTasks();
+  if (v === 'goals') renderGoals();
+  if (v === 'stats') renderStats();
+  if (v === 'settings') renderSettings();
+}
+
+let qi = 0;
+function renderMotiDots() {
+  $('#motiDots').innerHTML = QUOTES.map((_, i) => `<i class="${i === qi ? 'on' : ''}"></i>`).join('');
+}
+function rotateQuote() {
+  const qEl = $('#motiQuote');
+  const pEl = $('#motiPulse');
+  qEl.classList.add('moti-fade');
+  pEl.classList.add('moti-fade');
+  setTimeout(() => {
+    let next = qi;
+    if (QUOTES.length > 1) {
+      while (next === qi) next = Math.floor(Math.random() * QUOTES.length);
+    }
+    qi = next;
+    qEl.textContent = QUOTES[qi][0];
+    pEl.textContent = QUOTES[qi][1];
+    renderMotiDots();
+    qEl.classList.remove('moti-fade');
+    pEl.classList.remove('moti-fade');
+  }, 260);
+}
+renderMotiDots();
+setInterval(rotateQuote, 8000);
+
+let mode = 'pomo';
+let presetMin = 25;
+let activeSubj = S.subjects[0]?.id || 's1';
+let running = false;
+let timerId = null;
+let remainSec = 25 * 60;
+let elapsedSec = 0;
+
+function formatClock(sec) {
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+}
+
+function updateTimerUI() {
+  $('#dialCard').classList.toggle('running', running);
+  $('#btnGo').textContent = running ? 'বিরতি দাও' : 'শুরু করো';
+  const ring = $('#ring');
+  const totalDash = 716.3;
+  if (mode === 'sw') {
+    $('#clock').textContent = formatClock(elapsedSec);
+    $('#clockSub').textContent = running ? 'স্টপওয়াচ চলছে… ফোকাস ধরে রাখো!' : 'স্টপওয়াচ প্রস্তুত';
+    ring.style.strokeDashoffset = totalDash * (1 - ((elapsedSec % 3600) / 3600));
+  } else {
+    const total = presetMin * 60;
+    $('#clock').textContent = formatClock(remainSec);
+    $('#clockSub').textContent = running ? 'ফোকাস মোড চালু ✨' : 'ফোকাস করার জন্য প্রস্তুত';
+    ring.style.strokeDashoffset = totalDash * (1 - Math.max(0, Math.min(1, remainSec / total)));
+  }
+}
+
+let targetEndMs = null;
+let swStartMs = null;
+let swAccumulatedMs = 0;
+
+function syncFromClock() {
+  if (!running) return;
+  if (mode === 'sw') {
+    elapsedSec = Math.floor((swAccumulatedMs + (Date.now() - swStartMs)) / 1000);
+  } else {
+    remainSec = Math.max(0, Math.ceil((targetEndMs - Date.now()) / 1000));
+    elapsedSec = Math.max(0, (mode === 'short' ? 5 : presetMin) * 60 - remainSec);
+    if (remainSec <= 0) {
+      running = false;
+      clearInterval(timerId);
+      targetEndMs = null;
+      beep();
+      saveSession(mode === 'short' ? 5 : presetMin);
+      remainSec = (mode === 'short' ? 5 : presetMin) * 60;
+      toast('শাবাশ! একটা সেশন দারুণভাবে শেষ করেছো 🎉');
+    }
+  }
+  updateTimerUI();
+}
+
+function toggleTimer() {
+  if (running) {
+    syncFromClock();
+    running = false;
+    clearInterval(timerId);
+    if (mode === 'sw') {
+      swAccumulatedMs += Date.now() - swStartMs;
+      swStartMs = null;
+    } else {
+      remainSec = Math.max(0, Math.ceil((targetEndMs - Date.now()) / 1000));
+      targetEndMs = null;
+    }
+    updateTimerUI();
+    return;
+  }
+  running = true;
+  if (mode === 'sw') {
+    swStartMs = Date.now();
+  } else {
+    targetEndMs = Date.now() + remainSec * 1000;
+  }
+  clearInterval(timerId);
+  timerId = setInterval(syncFromClock, 250);
+  syncFromClock();
+}
+
+function resetTimer() {
+  running = false;
+  clearInterval(timerId);
+  targetEndMs = null;
+  swStartMs = null;
+  swAccumulatedMs = 0;
+  elapsedSec = 0;
+  remainSec = (mode === 'short' ? 5 : presetMin) * 60;
+  updateTimerUI();
+}
+
+function saveSession(forceMin) {
+  if (running) syncFromClock();
+  const min = forceMin || Math.max(1, Math.round(elapsedSec / 60));
+  if (!forceMin && elapsedSec < 15) {
+    toast('অন্তত ১৫ সেকেন্ড পড়ার পর সংরক্ষণ করো!');
+    return;
+  }
+  const subj = S.subjects.find(x => x.id === activeSubj) || S.subjects[0];
+  S.sessions.unshift({
+    id: Date.now().toString(36),
+    date: new Date().toISOString().slice(0, 10),
+    min,
+    subject: subj.name,
+    color: subj.color,
+    note: $('#note').value.trim()
+  });
+  $('#note').value = '';
+  targetEndMs = null;
+  swStartMs = null;
+  swAccumulatedMs = 0;
+  elapsedSec = 0;
+  remainSec = (mode === 'short' ? 5 : presetMin) * 60;
+  running = false;
+  clearInterval(timerId);
+  save();
+  syncFirebase(`rooms/${encodeURIComponent(S.roomCode)}/members/${encodeURIComponent(S.profile.name)}`, {
+    updatedAt: Date.now(),
+    todayMin: todayMinutes(),
+    avatar: S.profile.avatar,
+    color: S.profile.color,
+    subject: subj.name,
+    status: 'study'
+  });
+  renderToday();
+  updateTimerUI();
+  toast(`${bn(min)} মিনিটের সেশন সংরক্ষণ হয়েছে! 🔥`);
+}
+
+function todayMinutes() {
+  const today = new Date().toISOString().slice(0, 10);
+  return S.sessions.filter(s => s.date === today).reduce((a, b) => a + b.min, 0);
+}
+
+function renderChips() {
+  $('#chips').innerHTML = S.subjects.map(s =>
+    `<button class="chip ${s.id === activeSubj ? 'on' : ''}" style="--c:${s.color}" data-subj="${s.id}"><i></i>${esc(s.name)}</button>`
+  ).join('') + `<button class="chip add-chip" data-act="addSubject" title="Add Subject">+ Add</button>`;
+  $$('#chips .chip[data-subj]').forEach(b => b.onclick = () => { activeSubj = b.dataset.subj; renderChips(); });
+}
+
+function renderToday() {
+  const min = todayMinutes();
+  const targetMin = (S.dailyTarget || 4) * 60;
+  const pct = Math.min(100, Math.round((min / targetMin) * 100));
+  const h = Math.floor(min / 60), m = min % 60;
+  $('#todayTotal').textContent = h > 0 ? `${bn(h)} ঘণ্টা ${bn(m)} মিনিট` : `${bn(m)} মিনিট`;
+  $('#todayBar').style.width = pct + '%';
+  $('#todaySub').textContent = `দৈনিক লক্ষ্য: ${bn(S.dailyTarget)} ঘণ্টা (${bn(pct)}% সম্পন্ন)`;
+
+  const today = new Date().toISOString().slice(0, 10);
+  const tSess = S.sessions.filter(s => s.date === today).slice(0, 5);
+  $('#todayList').innerHTML = tSess.length
+    ? tSess.map(s => `<li><span class="dot" style="--c:${s.color}"></span><div class="grow"><div class="t">${esc(s.subject)}</div><div class="m">${esc(s.note || 'ফোকাস সেশন')}</div></div><span class="v">${bn(s.min)} মি.</span></li>`).join('')
+    : `<li class="empty">আজ এখনো কোনো সেশন সেভ হয়নি — শুরু করো!</li>`;
+
+  const tTasks = S.tasks.slice(0, 4);
+  $('#todayTasks').innerHTML = tTasks.length
+    ? tTasks.map(t => {
+        const sb = S.subjects.find(x => x.id === t.subjectId) || S.subjects[0];
+        return `<li><span class="dot" style="--c:${sb.color}"></span><div class="grow"><div class="t" style="${t.done ? 'text-decoration:line-through;opacity:.6' : ''}">${esc(t.title)}</div></div></li>`;
+      }).join('')
+    : `<li class="empty">কোনো কাজ যোগ করা হয়নি।</li>`;
+}
+
+function renderInbox() {
+  const box = $('#cheerInbox');
+  if (!S.messages || !S.messages.length) { box.hidden = true; return; }
+  const latest = S.messages[0];
+  box.hidden = false;
+  box.innerHTML = `<span>💌 <b>${esc(latest.from)}:</b> ${esc(latest.text)}</span><button class="btn soft sm" id="dismissCheer">বুঝেছি ✓</button>`;
+  $('#dismissCheer').onclick = () => { S.messages.shift(); save(); renderInbox(); };
+}
+
+async function renderRoom() {
+  const priv = isPrivateRoom(S.roomCode);
+  let members = getActiveRoomMembers();
+
+  if (priv && FIREBASE_URL) {
+    const remote = await fetchRoomMembers(S.roomCode);
+    if (remote) {
+      members = remote;
+      S.privateMembers[S.roomCode] = remote;
+      save();
+    }
+  }
+
+  const studying = members.filter(f => f.status === 'study').length + (running ? 1 : 0);
+  const totalMin = members.reduce((a, f) => a + f.todayMin, todayMinutes());
+  const totalCount = priv
+    ? (members.some(m => m.name === S.profile.name) ? members.length : members.length + 1)
+    : members.length + 1;
+
+  $('#netBanner').innerHTML = `<div class="banner">
+    ${priv ? '🔒 প্রাইভেট রুম' : '🌐 সাধারণ রুম'}: <b>${esc(S.roomCode)}</b>
+    — ${priv ? 'এই কোড দিয়ে যারা ঢুকবে শুধুমাত্র তাদের নামই এখানে দেখাবে।' : 'যেকোনো নতুন কোড দিলে স্বয়ংক্রিয়ভাবে প্রাইভেট রুম তৈরি হবে।'}
+  </div>`;
+
+  const displayList = priv
+    ? (members.some(m => m.name === S.profile.name) ? members : [
+        { id: 'me', name: S.profile.name + ' (তুমি)', avatar: S.profile.avatar, color: S.profile.color, status: running ? 'study' : 'away', subject: (S.subjects.find(x => x.id === activeSubj) || {}).name || 'পড়াশোনা', todayMin: todayMinutes(), lastSeen: 'এইমাত্র সক্রিয়', isMe: true },
+        ...members
+      ])
+    : members;
+
+  $('#roomBody').innerHTML = `
+    <div class="room-top">
+      <div class="rstat" style="--g:linear-gradient(135deg,#05382B,#00E59B)"><b>${bn(studying)} জন</b><span>এখন পড়ছে</span></div>
+      <div class="rstat" style="--g:linear-gradient(135deg,#241547,#9B5CFF)"><b>${bn(totalCount)} জন</b><span>মোট সদস্য</span></div>
+      <div class="rstat" style="--g:linear-gradient(135deg,#3B1028,#FF4D94)"><b>${bn(Math.round(totalMin / 60))} ঘণ্টা</b><span>আজ সবার মোট পড়া</span></div>
+    </div>
+    <div class="mem-grid">
+      ${displayList.map(f => `
+        <div class="mem tilt-3d ${f.status === 'study' ? 'study' : ''}" style="--c:${f.color}">
+          <div class="mem-head">
+            <div class="av">${f.avatar}</div>
+            <div class="mi">
+              <b>${esc(f.name)}</b>
+              <div class="stl">${f.status === 'study'
+                ? `<span class="badge-live">● পড়ছে • ${esc(f.subject)}</span>`
+                : `<span class="badge-away">○ বিরতিতে • ${esc(f.lastSeen)}</span>`}</div>
+            </div>
+            <div style="text-align:right"><b>${bn(f.todayMin)} মি.</b><div class="stl">আজ</div></div>
+          </div>
+          ${f.isMe ? '' : `<div class="mem-actions">
+            <button class="btn soft sm" data-poke="${f.id}">👋 খোঁজ দাও</button>
+            <button class="btn go sm" data-cheer="${f.id}">💌 উৎসাহ পাঠাও</button>
+          </div>`}
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  $$('[data-poke]').forEach(b => b.onclick = () => {
+    const f = displayList.find(x => x.id === b.dataset.poke);
+    if (!f) return;
+    const info = f.status === 'study'
+      ? `${f.name} এখন ${f.subject} পড়ছে (${bn(f.todayMin)} মিনিট হয়েছে)`
+      : `${f.name} এখন বিরতিতে আছে (${f.lastSeen})`;
+    openMsgDialog(f, 'খোঁজ নাও', info, `হেই ${f.name}, তুমি কি এখন পড়ছো? চলো একসাথে পড়ি! 👋`);
+  });
+  $$('[data-cheer]').forEach(b => b.onclick = () => {
+    const f = displayList.find(x => x.id === b.dataset.cheer);
+    if (!f) return;
+    openMsgDialog(f, `${f.name}-কে উৎসাহ পাঠাও`, 'তোমার মেসেজ তার স্ক্রিনে ভেসে উঠবে ✨', 'দারুণ ফোকাস! চালিয়ে যাও 🔥');
+  });
+  bindTilt();
+}
+
+function openMsgDialog(friend, title, info, defaultMsg) {
+  const dlg = $('#dlg');
+  const form = $('#dlgForm');
+  form.innerHTML = `
+    <h3>${esc(title)}</h3>
+    <p class="sub" style="margin-bottom:10px">${esc(info)}</p>
+    <div class="quick-msgs">
+      ${QUICK_CHEERS.map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')}
+    </div>
+    <label>মেসেজ<textarea id="msgTxt" rows="3" maxlength="140">${esc(defaultMsg)}</textarea></label>
+    <div class="row">
+      <button type="button" class="btn ghost sm" id="dlgCancel">বাতিল</button>
+      <button type="submit" class="btn go sm">পাঠাও</button>
+    </div>
+  `;
+  form.querySelectorAll('[data-q]').forEach(btn => btn.onclick = () => { $('#msgTxt').value = btn.dataset.q; });
+  $('#dlgCancel').onclick = () => dlg.close();
+  form.onsubmit = e => {
+    e.preventDefault();
+    const txt = $('#msgTxt').value.trim();
+    if (!txt) return;
+    S.messages.unshift({ from: `${S.profile.name} → ${friend.name}`, text: txt, time: 'এইমাত্র' });
+    save();
+    syncFirebase(`rooms/${encodeURIComponent(S.roomCode)}/cheers/${Date.now()}`, { from: S.profile.name, to: friend.name, text: txt });
+    renderInbox();
+    dlg.close();
+    toast(`${friend.name}-এর কাছে মেসেজ পাঠানো হয়েছে!`);
+  };
+  dlg.showModal();
+}
+
+let lbPeriod = 'today';
+
+function weekMinutes() {
+  const cutoff = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
+  return S.sessions.filter(s => s.date >= cutoff).reduce((a, b) => a + b.min, 0);
+}
+
+function renderLB() {
+  const members = getActiveRoomMembers().filter(m => m.name !== S.profile.name);
+  const isWeek = lbPeriod === 'week';
+  const myMin = isWeek ? weekMinutes() : todayMinutes();
+  const all = [
+    { name: S.profile.name + ' (তুমি)', avatar: S.profile.avatar, min: myMin, color: S.profile.color, me: true },
+    ...members.map(f => ({
+      name: f.name,
+      avatar: f.avatar,
+      min: isWeek ? (f.weekMin || f.todayMin * 5) : f.todayMin,
+      color: f.color,
+      me: false
+    }))
+  ].sort((a, b) => b.min - a.min);
+  const top3 = [all[1], all[0], all[2]].filter(Boolean);
+  $('#lbBody').innerHTML = `
+    <div class="podium">
+      ${top3.map(p => {
+        const cls = p === all[0] ? 'p1' : p === all[1] ? 'p2' : 'p3';
+        const rank = p === all[0] ? '১' : p === all[1] ? '২' : '৩';
+        return `<div class="pod ${cls}"><div class="av" style="--c:${p.color}">${p.avatar}</div><b>${esc(p.name)}</b><span>${bn(p.min)} মি.</span><div class="blk">${rank}</div></div>`;
+      }).join('')}
+    </div>
+    <ul class="rank-list">
+      ${all.map((p, idx) => `<li class="${p.me ? 'me' : ''}"><span class="rk">${bn(idx + 1)}</span><div class="av sm" style="--c:${p.color}">${p.avatar}</div><b class="grow">${esc(p.name)}</b><span class="v">${bn(p.min)} মিনিট</span></li>`).join('')}
+    </ul>
+  `;
+}
+
+let planFilter = 'all';
+let planSubjFilter = 'all';
+
+function renderTasks() {
+  const sel = $('#planSubjFilter');
+  const curVal = sel.value || planSubjFilter;
+  sel.innerHTML = `<option value="all">সব বিষয়</option>` + S.subjects.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  sel.value = curVal;
+
+  const total = S.tasks.length;
+  const doneCount = S.tasks.filter(t => t.done).length;
+  $('#planTotal').textContent = bn(total);
+  $('#planPending').textContent = bn(total - doneCount);
+  $('#planDone').textContent = bn(doneCount);
+
+  const filtered = S.tasks.filter(t => {
+    if (planFilter === 'pending' && t.done) return false;
+    if (planFilter === 'done' && !t.done) return false;
+    if (planSubjFilter !== 'all' && t.subjectId !== planSubjFilter) return false;
+    return true;
+  });
+
+  const pending = filtered.filter(t => !t.done);
+  const completed = filtered.filter(t => t.done);
+
+  const renderGroup = (title, list) => {
+    if (!list.length) return '';
+    return `<div class="plan-group"><div class="plan-group-h">${title} (${bn(list.length)})</div><ul class="tasks">${
+      list.map(t => {
+        const sb = S.subjects.find(x => x.id === t.subjectId) || S.subjects[0];
+        const pMap = { high: 'জরুরি', medium: 'স্বাভাবিক', low: 'কম' };
+        const pLabel = pMap[t.priority] || 'স্বাভাবিক';
+        return `<li class="task ${t.done ? 'done' : ''}" style="--sc:${sb.color}">
+          <button class="ck" data-tog="${t.id}">${t.done ? '✓' : ''}</button>
+          <div class="grow"><div class="tt">${esc(t.title)}</div><div class="m">${esc(sb.name)} • ${pLabel}</div></div>
+          <button class="icon-btn" data-del="${t.id}" title="মুছো">✕</button>
+        </li>`;
+      }).join('')
+    }</ul></div>`;
+  };
+
+  const html = renderGroup('চলমান কাজ', pending) + renderGroup('সম্পন্ন কাজ', completed);
+  $('#taskList').innerHTML = html || `<div class="panel"><p class="empty">এই ফিল্টারে কোনো কাজ নেই।</p></div>`;
+
+  $$('[data-tog]').forEach(b => b.onclick = () => {
+    const t = S.tasks.find(x => x.id === b.dataset.tog);
+    if (t) { t.done = !t.done; save(); renderTasks(); renderToday(); }
+  });
+  $$('[data-del]').forEach(b => b.onclick = () => {
+    S.tasks = S.tasks.filter(x => x.id !== b.dataset.del);
+    save(); renderTasks(); renderToday();
+  });
+}
+
+function renderGoals() {
+  $('#inDaily').value = S.dailyTarget;
+  $('#inWeekly').value = S.weeklyTarget;
+  const min = todayMinutes();
+  const dPct = Math.min(100, Math.round((min / (S.dailyTarget * 60)) * 100));
+  $('#gDayTxt').textContent = `${bn(dPct)}%`;
+  $('#gDayBar').style.width = dPct + '%';
+
+  const totalWeek = S.sessions.reduce((a, b) => a + b.min, 0);
+  const wPct = Math.min(100, Math.round((totalWeek / (S.weeklyTarget * 60)) * 100));
+  $('#gWeekTxt').textContent = `${bn(wPct)}%`;
+  $('#gWeekBar').style.width = wPct + '%';
+
+  $('#goalList').innerHTML = S.goals.map(g => {
+    const p = Math.min(100, Math.round((g.cur / g.max) * 100));
+    return `<li class="goal"><div class="goal-top"><span>${esc(g.title)}</span><span>${bn(g.cur)}/${bn(g.max)}</span></div><div class="bar-track"><div class="bar-fill" style="width:${p}%"></div></div><div class="goal-acts"><button class="btn soft sm" data-ginc="${g.id}">+১ বাড়াও</button></div></li>`;
+  }).join('');
+  $$('[data-ginc]').forEach(b => b.onclick = () => {
+    const g = S.goals.find(x => x.id === b.dataset.ginc);
+    if (g && g.cur < g.max) { g.cur++; save(); renderGoals(); }
+  });
+}
+
+function renderStats() {
+  const totalMin = S.sessions.reduce((a, b) => a + b.min, 0);
+  const todayMin = todayMinutes();
+  $('#kpis').innerHTML = `
+    <div class="kpi"><b>${bn(Math.round(todayMin / 60 * 10) / 10)} ঘণ্টা</b><span>আজকের পড়া</span></div>
+    <div class="kpi"><b>${bn(Math.round(totalMin / 60 * 10) / 10)} ঘণ্টা</b><span>মোট পড়া</span></div>
+    <div class="kpi"><b>${bn(S.sessions.length)} টি</b><span>মোট সেশন</span></div>
+    <div class="kpi"><b>${bn(S.tasks.filter(t => t.done).length)} টি</b><span>সম্পন্ন কাজ</span></div>
+  `;
+  const dayNames = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহ', 'শুক্র', 'শনি'];
+  const last7 = Array.from({ length: 7 }, (_, idx) => {
+    const dt = new Date(Date.now() - (6 - idx) * 86400000);
+    const iso = dt.toISOString().slice(0, 10);
+    const m = S.sessions.filter(s => s.date === iso).reduce((a, b) => a + b.min, 0);
+    return { label: dayNames[dt.getDay()], iso, min: m };
+  });
+  const maxDay = Math.max(60, ...last7.map(x => x.min));
+  $('#weekChart').innerHTML = `<div class="plot">${last7.map(x => {
+    const h = x.min ? Math.max(8, Math.round((x.min / maxDay) * 100)) : 2;
+    return `<div class="b ${x.min ? 'hit' : ''}" style="height:${h}%" title="${x.iso}: ${bn(x.min)} মি."></div>`;
+  }).join('')}</div><div class="plot-l">${last7.map(x => `<div>${x.label}</div>`).join('')}</div>`;
+  $('#subjBreak').innerHTML = S.subjects.map(s => {
+    const sm = S.sessions.filter(x => x.subject === s.name).reduce((a, b) => a + b.min, 0);
+    const pct = totalMin ? Math.round((sm / totalMin) * 100) : 0;
+    return `<div style="margin-bottom:10px"><div class="prog-top"><span>${esc(s.name)}</span><b>${bn(sm)} মি. (${bn(pct)}%)</b></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${s.color}"></div></div></div>`;
+  }).join('');
+  $('#heat').innerHTML = Array.from({ length: 30 }, (_, idx) => {
+    const iso = new Date(Date.now() - (29 - idx) * 86400000).toISOString().slice(0, 10);
+    const m = S.sessions.filter(s => s.date === iso).reduce((a, b) => a + b.min, 0);
+    const lvl = m === 0 ? 0 : m < 30 ? 1 : m < 60 ? 2 : m < 120 ? 3 : 4;
+    return `<i data-l="${lvl}" title="${iso}: ${bn(m)} মি."></i>`;
+  }).join('');
+  $('#histList').innerHTML = S.sessions.slice(0, 6).map(s => `<li><span class="dot" style="--c:${s.color}"></span><div class="grow"><div class="t">${esc(s.subject)}</div><div class="m">${esc(s.date)}</div></div><span class="v">${bn(s.min)} মি.</span></li>`).join('') || `<li class="empty">এখনো কোনো সেশন নেই।</li>`;
+}
+
+function renderSettings() {
+  $('#profTxt').textContent = `${S.profile.avatar} ${S.profile.name}`;
+  $('#subjList').innerHTML = S.subjects.map(s => `<li><span class="swatch" style="--c:${s.color}"></span><div class="grow"><div class="t">${esc(s.name)}</div></div></li>`).join('');
+}
+
+function bindTilt() {
+  if (window.matchMedia('(pointer: coarse)').matches) return;
+  $$('.tilt-3d').forEach(card => {
+    if (card.dataset.tiltBound) return;
+    card.dataset.tiltBound = '1';
+    card.addEventListener('mousemove', e => {
+      const r = card.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - 0.5;
+      const py = (e.clientY - r.top) / r.height - 0.5;
+      card.style.setProperty('--ry', `${(px * 6).toFixed(2)}deg`);
+      card.style.setProperty('--rx', `${(-py * 6).toFixed(2)}deg`);
+    });
+    card.addEventListener('mouseleave', () => {
+      card.style.setProperty('--ry', '0deg');
+      card.style.setProperty('--rx', '0deg');
+    });
+  });
+}
+
+$('#btnCheckIn').onclick = () => showView('room');
+$('#btnGo').onclick = toggleTimer;
+$('#btnReset').onclick = resetTimer;
+$('#btnSave').onclick = () => saveSession();
+
+$$('#modeSeg button').forEach(b => b.onclick = () => {
+  $$('#modeSeg button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  mode = b.dataset.mode;
+  $('#cdRow').hidden = mode === 'sw';
+  resetTimer();
+});
+$$('#cdRow .pill').forEach(b => b.onclick = () => {
+  $$('#cdRow .pill').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  presetMin = Number(b.dataset.min);
+  resetTimer();
+});
+
+$$('#lbPeriod button').forEach(b => b.onclick = () => {
+  $$('#lbPeriod button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  lbPeriod = b.dataset.p;
+  renderLB();
+});
+
+$$('#planFilter button').forEach(b => b.onclick = () => {
+  $$('#planFilter button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  planFilter = b.dataset.f;
+  renderTasks();
+});
+$('#planSubjFilter').onchange = e => { planSubjFilter = e.target.value; renderTasks(); };
+
+$$('.nv').forEach(b => b.onclick = () => showView(b.dataset.v));
+$$('#themeSeg button').forEach(b => b.onclick = () => { S.theme = b.dataset.theme; save(); applyTheme(); });
+$$('#soundSeg button').forEach(b => b.onclick = () => { S.sound = b.dataset.sound === '1'; save(); applyTheme(); });
+
+$('#inDaily').onchange = e => { S.dailyTarget = Math.max(0.5, Number(e.target.value) || 4); save(); renderToday(); renderGoals(); };
+$('#inWeekly').onchange = e => { S.weeklyTarget = Math.max(1, Number(e.target.value) || 28); save(); renderGoals(); };
+
+document.addEventListener('click', e => {
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act === 'addTask') {
+    const dlg = $('#dlg'), form = $('#dlgForm');
+    form.innerHTML = `
+      <h3>নতুন কাজ যোগ করো</h3>
+      <label>কাজের নাম<input id="tkTitle" type="text" required maxlength="80" placeholder="যেমন: অধ্যায় ৪-এর ম্যাথ অনুশীলন"></label>
+      <label>বিষয় (Subject)<select id="tkSubj">${S.subjects.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label>
+      <label>গুরুত্ব<select id="tkPrio">
+        <option value="high">জরুরি (High)</option>
+        <option value="medium" selected>স্বাভাবিক (Medium)</option>
+        <option value="low">কম (Low)</option>
+      </select></label>
+      <div class="row">
+        <button type="button" class="btn ghost sm" id="dlgCancel">বাতিল</button>
+        <button type="submit" class="btn go sm">যোগ করো</button>
+      </div>
+    `;
+    $('#dlgCancel').onclick = () => dlg.close();
+    form.onsubmit = ev => {
+      ev.preventDefault();
+      const title = $('#tkTitle').value.trim();
+      if (!title) return;
+      S.tasks.unshift({
+        id: Date.now().toString(36),
+        title,
+        subjectId: $('#tkSubj').value,
+        priority: $('#tkPrio').value,
+        done: false
+      });
+      save(); renderTasks(); renderToday(); dlg.close();
+    };
+    dlg.showModal();
+  } else if (act === 'addGoal') {
+    const t = prompt('নতুন লক্ষ্যের নাম লিখো:');
+    if (t && t.trim()) {
+      S.goals.push({ id: Date.now().toString(36), title: t.trim(), cur: 0, max: 10 });
+      save(); renderGoals();
+    }
+  } else if (act === 'addSubject') {
+    const n = prompt('নতুন বিষয়ের নাম:');
+    if (n && n.trim()) {
+      S.subjects.push({ id: Date.now().toString(36), name: n.trim(), color: '#00C2FF' });
+      save(); renderChips(); renderSettings();
+    }
+  } else if (act === 'profile') {
+    const n = prompt('তোমার নাম লিখো:', S.profile.name);
+    if (n && n.trim()) { S.profile.name = n.trim(); save(); renderSettings(); toast('প্রোফাইল আপডেট হয়েছে!'); }
+  } else if (act === 'roomNew') {
+    const rand = 'PVT-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+    S.roomCode = rand;
+    if (!S.privateMembers[rand]) S.privateMembers[rand] = [];
+    save();
+    syncFirebase(`rooms/${encodeURIComponent(rand)}/members/${encodeURIComponent(S.profile.name)}`, {
+      updatedAt: Date.now(), todayMin: todayMinutes(), avatar: S.profile.avatar, color: S.profile.color, status: running ? 'study' : 'away'
+    });
+    renderRoom();
+    toast(`প্রাইভেট রুম ${rand} তৈরি হয়েছে!`);
+  } else if (act === 'roomChange') {
+    const c = prompt('রুম কোড লিখো (নতুন কোড দিলে প্রাইভেট রুম হবে):', S.roomCode);
+    if (c && c.trim()) {
+      const code = c.trim().toUpperCase();
+      S.roomCode = code;
+      if (isPrivateRoom(code) && !S.privateMembers[code]) S.privateMembers[code] = [];
+      save();
+      if (isPrivateRoom(code)) {
+        syncFirebase(`rooms/${encodeURIComponent(code)}/members/${encodeURIComponent(S.profile.name)}`, {
+          updatedAt: Date.now(), todayMin: todayMinutes(), avatar: S.profile.avatar, color: S.profile.color, status: running ? 'study' : 'away'
+        });
+      }
+      renderRoom();
+      toast(isPrivateRoom(code) ? `প্রাইভেট রুম ${code}-এ ঢুকেছো!` : `সাধারণ রুম ${code}-এ ঢুকেছো!`);
+    }
+  } else if (act === 'export') {
+    const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'study-home-black7-backup.json';
+    a.click();
+  } else if (act === 'resetAll') {
+    if (confirm('সব তথ্য মুছে ফেলতে চাও?')) { localStorage.removeItem(KEY); location.reload(); }
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+    e.preventDefault();
+    toggleTimer();
+  }
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && running) syncFromClock();
+});
+
+updateGreeting();
+setInterval(updateGreeting, 60000);
+applyTheme();
+renderChips();
+renderToday();
+renderInbox();
+updateTimerUI();
+bindTilt();
